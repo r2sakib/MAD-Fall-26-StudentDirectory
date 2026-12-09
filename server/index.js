@@ -109,9 +109,19 @@ app.get("/", (req, res) => {
   res.json({ message: "Student API. Try GET /students" });
 });
 
-// GET /students — return the full list
+// GET /students — return the full list, or only matches when ?q= is given.
+// q is matched case-insensitively against name OR department.
 app.get("/students", (req, res) => {
-  res.json(students);
+  const q = typeof req.query.q === "string" ? req.query.q.trim().toLowerCase() : "";
+
+  if (!q) {
+    return res.json(students);
+  }
+
+  const matches = students.filter(
+    (s) => s.name.toLowerCase().includes(q) || s.department.toLowerCase().includes(q)
+  );
+  res.json(matches);
 });
 
 app.get("/students/:id", (req, res) => {
@@ -148,6 +158,34 @@ app.post("/students", (req, res) => {
   res.status(201).json(newStudent);
 });
  
+// PATCH /students/:id — merge a partial student into the existing one
+app.patch("/students/:id", (req, res) => {
+  const index = students.findIndex((s) => s.id === req.params.id);
+  if (index === -1) {
+    return res.status(404).json({ error: "Student not found" });
+  }
+
+  // Only these fields may be changed (id and avatarUrl are server-controlled)
+  const allowed = ["name", "studentId", "department", "bio", "skills"];
+  const updates = {};
+  for (const key of allowed) {
+    if (req.body[key] !== undefined) updates[key] = req.body[key];
+  }
+
+  // Required fields must not be blanked out
+  for (const key of ["name", "studentId", "department"]) {
+    if (key in updates && (typeof updates[key] !== "string" || !updates[key].trim())) {
+      return res.status(400).json({ error: `${key} cannot be empty` });
+    }
+  }
+  if ("skills" in updates && !Array.isArray(updates.skills)) {
+    return res.status(400).json({ error: "skills must be an array" });
+  }
+
+  students[index] = { ...students[index], ...updates };
+  res.json(students[index]);
+});
+
 // DELETE /students/:id — remove a student by id
 app.delete("/students/:id", (req, res) => {
   const { id } = req.params;

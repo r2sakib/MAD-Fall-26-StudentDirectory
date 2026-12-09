@@ -196,6 +196,21 @@ Week 3 builds a separate app (NewsReader), so there is no `week-03` branch here.
 
 Switch with `git checkout week-05`. The graded Lab Task of each week is not included in these branches.
 
+## Search: server-side vs client-side
+
+The search bar sends the debounced text to the server as `GET /students?q=...` and shows whatever comes back. Before Week 8 the app downloaded the whole list once and filtered it in memory with `useMemo`. Neither approach is always better:
+
+| | Client-side filtering | Server-side filtering (`?q=`) |
+| --- | --- | --- |
+| Speed per keystroke | Instant, no network | One round trip per search (hence the debounce) |
+| Works offline | Yes, once the list is loaded | No, search needs the server |
+| Payload size | Downloads every record up front | Downloads only the matches |
+| Scales to large data | Poor: big download, slow filtering on phones | Good: the server or database does the work (indexes, pagination) |
+| Search logic | Duplicated in every client | One place, so web and mobile behave the same |
+| Complexity | Very simple | Needs loading/error state and handling of out-of-order responses |
+
+Rule of thumb: filter on the client while the list is small and already loaded (about a few hundred rows). Move the filtering to the server when the data is large, changes often, or several clients must agree on the results.
+
 ## Course Information
 
 - **Course:** Mobile Application Development with React Native & Expo

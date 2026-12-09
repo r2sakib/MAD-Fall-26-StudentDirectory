@@ -4,11 +4,13 @@ import StudentItem from "@/components/student-item";
 import { Student } from "@/data/students";
 import { SafeAreaView } from "react-native-safe-area-context";
 import SearchBar from "@/components/search-bar";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 // NEW: import the StudentDetail component to show student details when selected
 import StudentDetail from "@/components/student-detail";
 // NEW (Week 5): read the student list from the global context
 import { useStudents } from "@/context/students-context";
+// NEW (Week 8): the search is now done by the server
+import { api } from "@/services/api";
 // NEW (Week 6): custom debounce hook
 import { useDebounce } from "@/hooks/use-debounce";
 
@@ -47,18 +49,34 @@ export default function HomeScreen() {
     // detail panel closes on its own.
     const selected = students.find((s) => s.id === selectedStudent?.id) ?? null;
 
-    // Derived value: filter students based on query
-    // This is NOT state — it is computed from state.
-    // NEW (Week 6): useMemo. Only recomputes when students or debouncedQuery change.
-    // Tapping a student (setSelectedStudent) does NOT re-run this.
-    const filtered = useMemo(() => {
-        return students.filter((s) => {
-            return (
-                s.name.toLowerCase().includes(debouncedQuery.toLowerCase()) || // check if name matches query OR
-                s.department.toLowerCase().includes(debouncedQuery.toLowerCase()) // check if department matches query
-            );
-        });
-    }, [students, debouncedQuery]);
+    // NEW (Week 8): server-side search. The list on screen is the server's
+    // answer to GET /students?q=..., so there is no client-side filtering.
+    // See "Search: server-side vs client-side" in README.md for the trade-offs.
+    const [results, setResults] = useState<Student[]>([]);
+    const [searchError, setSearchError] = useState<string | null>(null);
+
+    useEffect(() => {
+        let cancelled = false; // ignore a slow response that was overtaken by a newer query
+
+        api.get<Student[]>("/students", { params: { q: debouncedQuery } })
+            .then(({ data }) => {
+                if (cancelled) return;
+                setResults(data);
+                setSearchError(null);
+            })
+            .catch((err) => {
+                if (cancelled) return;
+                // keep the previous results on screen and show a small notice
+                setSearchError("Search failed. Is the server running?");
+                console.error(err);
+            });
+
+        return () => {
+            cancelled = true;
+        };
+        // `students` is a dependency so the list refreshes after an add, remove or
+        // edit made elsewhere in the app (those update the context, not `results`).
+    }, [debouncedQuery, students]);
 
     // Loading state: waiting for the server.
     // This guard sits after every hook, so the hook order never changes.
@@ -95,15 +113,17 @@ export default function HomeScreen() {
             {/* update the value and onChangeText function in the Search Bar */}
             <SearchBar ref={searchRef} value={query} onChangeText={setQuery} />
 
+            {searchError && <Text style={styles.searchError}>{searchError}</Text>}
+
             <FlatList
-                data={filtered}
+                data={results}
                 keyExtractor={(item) => item.id}
                 // NEW: update the onPress handler to toggle selection and pass isSelected prop to StudentItem
                 // and the isSelected prop is used to conditionally style the selected student item in the list (e.g., highlight it)
                 renderItem={({ item }) => <StudentItem student={item} onPress={handleSelect} isSelected={selectedStudent?.id === item.id} />}
                 ListEmptyComponent={
                     <View style={styles.empty}>
-                        <Text style={styles.emptyText}>No students match "{query}"</Text>
+                        <Text style={styles.emptyText}>{`No students match "${debouncedQuery}"`}</Text>
                     </View>
                 }
             />
@@ -166,6 +186,12 @@ const styles = StyleSheet.create({
     empty: {
         padding: 40,
         alignItems: "center",
+    },
+    searchError: {
+        textAlign: "center",
+        color: "#EF4444",
+        fontSize: 12,
+        paddingVertical: 6,
     },
     emptyText: {
         fontSize: 14,

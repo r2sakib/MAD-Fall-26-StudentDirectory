@@ -1,7 +1,7 @@
 // components/student-detail.tsx
 
 import { useEffect, useState } from "react";
-import { Alert, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { Alert, Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { useStudents } from "../context/students-context";
 import { Student } from "../data/students";
 import { showAlert } from "../services/alert";
@@ -38,6 +38,36 @@ export default function StudentDetail({ student }: StudentDetailProps) {
     // Use the server copy only if it belongs to the student currently shown;
     // otherwise fall back to the prop so a stale card never flashes
     const shown = fresh?.id === student.id ? fresh : student;
+
+    // Week 8: edit mode for the bio
+    const [isEditing, setIsEditing] = useState(false);
+    const [draftBio, setDraftBio] = useState("");
+    const [isSaving, setIsSaving] = useState(false);
+
+    // Leave edit mode if a different student is opened
+    useEffect(() => {
+        setIsEditing(false);
+    }, [student.id]);
+
+    const startEditing = () => {
+        setDraftBio(shown.bio); // pre-fill with the current bio
+        setIsEditing(true);
+    };
+
+    const saveBio = async () => {
+        setIsSaving(true);
+        try {
+            // Send only the field that changed
+            const { data } = await api.patch<Student>(`/students/${student.id}`, { bio: draftBio });
+            dispatch({ type: "UPDATE_STUDENT", payload: data }); // update the list
+            setFresh(data); // update this card (it prefers the server copy)
+            setIsEditing(false);
+        } catch {
+            showAlert("Error", "Could not save the bio. Is the server running?");
+        } finally {
+            setIsSaving(false);
+        }
+    };
 
     const removeStudent = async () => {
     try {
@@ -81,8 +111,36 @@ export default function StudentDetail({ student }: StudentDetailProps) {
             <View style={styles.divider} />
 
             {/* Bio */}
-            <Text style={styles.sectionLabel}>About</Text>
-            <Text style={styles.bio}>{shown.bio}</Text>
+            <View style={styles.aboutHeader}>
+                <Text style={styles.sectionLabelInline}>About</Text>
+                {!isEditing && (
+                    <Pressable onPress={startEditing} hitSlop={8}>
+                        <Text style={styles.editLink}>Edit Bio</Text>
+                    </Pressable>
+                )}
+            </View>
+            {isEditing ? (
+                <View style={styles.editBox}>
+                    <TextInput
+                        style={styles.bioInput}
+                        value={draftBio}
+                        onChangeText={setDraftBio}
+                        multiline
+                        autoFocus
+                        placeholder="Write a short bio"
+                    />
+                    <View style={styles.editActions}>
+                        <Pressable style={styles.cancelButton} onPress={() => setIsEditing(false)} disabled={isSaving}>
+                            <Text style={styles.cancelText}>Cancel</Text>
+                        </Pressable>
+                        <Pressable style={styles.saveButton} onPress={saveBio} disabled={isSaving}>
+                            <Text style={styles.saveText}>{isSaving ? "Saving..." : "Save"}</Text>
+                        </Pressable>
+                    </View>
+                </View>
+            ) : (
+                <Text style={styles.bio}>{shown.bio}</Text>
+            )}
 
             {/* Skills */}
             <Text style={styles.sectionLabel}>Skills</Text>
@@ -148,6 +206,66 @@ const styles = StyleSheet.create({
         textTransform: "uppercase",
         letterSpacing: 1,
         marginBottom: 6,
+    },
+    aboutHeader: {
+        flexDirection: "row",
+        justifyContent: "space-between",
+        alignItems: "center",
+        marginBottom: 6,
+    },
+    sectionLabelInline: {
+        fontSize: 11,
+        fontWeight: "700",
+        color: "#94A3B8",
+        textTransform: "uppercase",
+        letterSpacing: 1,
+    },
+    editLink: {
+        fontSize: 12,
+        fontWeight: "600",
+        color: "#0D9488",
+    },
+    editBox: {
+        marginBottom: 14,
+    },
+    bioInput: {
+        minHeight: 80,
+        borderWidth: 1,
+        borderColor: "#CBD5E1",
+        borderRadius: 8,
+        padding: 10,
+        fontSize: 13,
+        color: "#334155",
+        textAlignVertical: "top",
+    },
+    editActions: {
+        flexDirection: "row",
+        justifyContent: "flex-end",
+        gap: 8,
+        marginTop: 8,
+    },
+    cancelButton: {
+        paddingHorizontal: 14,
+        paddingVertical: 6,
+        borderRadius: 8,
+        borderWidth: 1,
+        borderColor: "#CBD5E1",
+    },
+    cancelText: {
+        fontSize: 12,
+        color: "#64748B",
+        fontWeight: "600",
+    },
+    saveButton: {
+        paddingHorizontal: 14,
+        paddingVertical: 6,
+        borderRadius: 8,
+        backgroundColor: "#0D9488",
+    },
+    saveText: {
+        fontSize: 12,
+        color: "#FFFFFF",
+        fontWeight: "700",
     },
     bio: {
         fontSize: 13,
