@@ -1,10 +1,11 @@
 // components/student-detail.tsx
 
+import { useEffect, useState } from "react";
 import { Alert, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { useStudents } from "../context/students-context";
 import { Student } from "../data/students";
-import { api } from "../services/api";
 import { showAlert } from "../services/alert";
+import { api } from "../services/api";
 
 interface StudentDetailProps {
     student: Student;
@@ -13,6 +14,30 @@ interface StudentDetailProps {
 export default function StudentDetail({ student }: StudentDetailProps) {
     // Week 5: dispatch is available from the global context
     const { dispatch } = useStudents();
+
+        // Week 8: the freshest copy of this student, fetched from the server
+    const [fresh, setFresh] = useState<Student | null>(null);
+
+    useEffect(() => {
+        let cancelled = false; // ignore the response if the card changed or closed
+
+        api.get<Student>(`/students/${student.id}`)
+            .then(({ data }) => {
+                if (!cancelled) setFresh(data);
+            })
+            .catch((err) => {
+                // 404 or network error: keep showing the list's copy
+                console.error(err);
+            });
+
+        return () => {
+            cancelled = true;
+        };
+    }, [student.id]); // re-fetch whenever a different student is opened
+
+    // Use the server copy only if it belongs to the student currently shown;
+    // otherwise fall back to the prop so a stale card never flashes
+    const shown = fresh?.id === student.id ? fresh : student;
 
     const removeStudent = async () => {
     try {
@@ -49,20 +74,20 @@ export default function StudentDetail({ student }: StudentDetailProps) {
     return (
         <View style={styles.card}>
             {/* Header row: name + department */}
-            <Text style={styles.name}>{student.name}</Text>
-            <Text style={styles.department}>{student.department}</Text>
-            <Text style={styles.idBadge}>ID: {student.studentId}</Text>
+            <Text style={styles.name}>{shown.name}</Text>
+            <Text style={styles.department}>{shown.department}</Text>
+            <Text style={styles.idBadge}>ID: {shown.studentId}</Text>
 
             <View style={styles.divider} />
 
             {/* Bio */}
             <Text style={styles.sectionLabel}>About</Text>
-            <Text style={styles.bio}>{student.bio}</Text>
+            <Text style={styles.bio}>{shown.bio}</Text>
 
             {/* Skills */}
             <Text style={styles.sectionLabel}>Skills</Text>
             <View style={styles.skillsRow}>
-                {student.skills.map((skill, index) => (
+                {shown.skills.map((skill, index) => (
                     <View key={index} style={styles.skillBadge}>
                         <Text style={styles.skillText}>{skill}</Text>
                     </View>
