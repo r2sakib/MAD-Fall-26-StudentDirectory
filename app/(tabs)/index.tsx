@@ -12,7 +12,10 @@ import { useStudents } from "@/context/students-context";
 // NEW (Week 6): custom debounce hook
 import { useDebounce } from "@/hooks/use-debounce";
 
+
 export default function HomeScreen() {
+    const { students, isLoading, error } = useStudents();
+
     // State 1: the current search query
     const [query, setQuery] = useState<string>("");
 
@@ -29,9 +32,6 @@ export default function HomeScreen() {
 
     // NEW (Week 6): debounce the query. The filter only runs 300ms after typing stops
     const debouncedQuery = useDebounce(query, 300);
-
-    // NEW (Week 5): read students directly from the global context
-    const { students, isLoading } = useStudents();
 
     // NEW: State 2: the currently selected student (null = none selected)
     const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
@@ -60,12 +60,23 @@ export default function HomeScreen() {
         });
     }, [students, debouncedQuery]);
 
-    // NEW (Week 7): show a spinner while AsyncStorage is loading.
+    // Loading state: waiting for the server.
     // This guard sits after every hook, so the hook order never changes.
     if (isLoading) {
         return (
             <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
                 <ActivityIndicator size="large" color="#0D9488" />
+                <Text style={{ marginTop: 12, color: "#64748B" }}>Loading students...</Text>
+            </View>
+        );
+    }
+
+    // Error state: the server is unreachable or crashed
+    if (error) {
+        return (
+            <View style={{ flex: 1, justifyContent: "center", alignItems: "center", padding: 24 }}>
+                <Text style={{ fontSize: 18, fontWeight: "bold", color: "#EF4444" }}>Connection Error</Text>
+                <Text style={{ color: "#64748B", marginTop: 8, textAlign: "center" }}>{error}</Text>
             </View>
         );
     }

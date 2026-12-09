@@ -3,6 +3,8 @@
 import { Alert, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { useStudents } from "../context/students-context";
 import { Student } from "../data/students";
+import { api } from "../services/api";
+import { showAlert } from "../services/alert";
 
 interface StudentDetailProps {
     student: Student;
@@ -12,9 +14,18 @@ export default function StudentDetail({ student }: StudentDetailProps) {
     // Week 5: dispatch is available from the global context
     const { dispatch } = useStudents();
 
-    const removeStudent = () => {
+    const removeStudent = async () => {
+    try {
+        await api.delete(`/students/${student.id}`);
+        // Only remove from context after the server confirms
         dispatch({ type: "REMOVE_STUDENT", payload: student.id });
+    } catch {
+        showAlert("Error", "Could not remove student. Is the server running?");
+    }
     };
+ 
+// handleRemove stays exactly as it is: it still asks for confirmation
+// (Alert.alert, or window.confirm on web) and then calls removeStudent.
 
     // Ask for confirmation, then remove the student from the global list.
     // Alert.alert does nothing in the web browser, so on web we use the
