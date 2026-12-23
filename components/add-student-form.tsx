@@ -8,6 +8,8 @@ import { Student } from "../data/students";
 import { showAlert } from "../services/alert";
 import { api } from "../services/api";
 import FormField from "./form-field";
+import LocationField from "./location-field";
+import PhotoCapture from "./photo-capture";
 
 // Shape of the form's own state — note skillsText is a single
 // string here; it gets split into an array only on submit.
@@ -86,6 +88,10 @@ export default function AddStudentForm() {
     // Boolean flag used purely to trigger the submit effect below
     const [submitTrigger, setSubmitTrigger] = useState(false);
 
+    const [photo, setPhoto] = useState<string | null>(null);
+
+    const [location, setLocation] = useState("");
+
     // Generic field updater — one function handles all 5 fields
     const updateField = (field: keyof FormData, value: string) => {
         setFormData((prev) => ({ ...prev, [field]: value }));
@@ -138,6 +144,8 @@ export default function AddStudentForm() {
         let cancelled = false; // set by the cleanup if the screen unmounts
  
         api.post<Student>("/students", {
+            avatarUrl: photo ?? undefined, // undefined: the server picks a default avatar
+            location: location || undefined,
             name: formData.name.trim(),
             studentId: formData.studentId.trim(),
             department: formData.department.trim(),
@@ -172,7 +180,7 @@ export default function AddStudentForm() {
         <ScrollView style={styles.container}>
             <Text style={styles.heading}>Join the Directory</Text>
             <Text style={styles.subheading}>Fill in your details below to add yourself to StudentDirectory.</Text>
-
+            <PhotoCapture value={photo} onChange={setPhoto} />
             <FormField
                 label="Full Name"
                 value={formData.name}
@@ -200,6 +208,8 @@ export default function AddStudentForm() {
                 placeholder="e.g. Computer Science"
                 error={getFieldError("department")}
             />
+
+            <LocationField value={location} onChange={setLocation} />
 
             <FormField
                 label="Bio"
