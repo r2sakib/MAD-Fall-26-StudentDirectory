@@ -1,5 +1,6 @@
 // components/form-field.tsx
 
+import { ReactNode } from "react";
 import { StyleSheet, Text, TextInput, View } from "react-native";
 
 interface FormFieldProps {
@@ -11,22 +12,26 @@ interface FormFieldProps {
     multiline?: boolean;
     autoCapitalize?: "none" | "sentences" | "words" | "characters";
     onBlur?: () => void;
+    action?: ReactNode; // optional button shown next to the input
 }
 
-export default function FormField({ label, value, onChangeText, error, placeholder, multiline = false, autoCapitalize = "sentences", onBlur }: FormFieldProps) {
+export default function FormField({ label, value, onChangeText, error, placeholder, multiline = false, autoCapitalize = "sentences", onBlur, action }: FormFieldProps) {
     return (
         <View style={styles.container}>
             <Text style={styles.label}>{label}</Text>
-            <TextInput
-                style={[styles.input, multiline && styles.multiline, error && styles.inputError]}
-                value={value}
-                onChangeText={onChangeText}
-                placeholder={placeholder}
-                placeholderTextColor="#94A3B8"
-                multiline={multiline}
-                autoCapitalize={autoCapitalize}
-                onBlur={onBlur}
-            />
+            <View style={styles.row}>
+                <TextInput
+                    style={[styles.input, multiline && styles.multiline, error && styles.inputError]}
+                    value={value}
+                    onChangeText={onChangeText}
+                    placeholder={placeholder}
+                    placeholderTextColor="#94A3B8"
+                    multiline={multiline}
+                    autoCapitalize={autoCapitalize}
+                    onBlur={onBlur}
+                />
+                {action}
+            </View>
             {/* Only render the error line when there is an error */}
             {error ? <Text style={styles.errorText}>{error}</Text> : null}
         </View>
@@ -41,7 +46,10 @@ const styles = StyleSheet.create({
         color: "#334155",
         marginBottom: 6,
     },
+    row: { flexDirection: "row", alignItems: "center", gap: 8 },
     input: {
+        flex: 1,
+        minWidth: 0,
         backgroundColor: "#F1F5F9",
         borderRadius: 10,
         paddingHorizontal: 14,

@@ -3,8 +3,9 @@
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text } from "react-native";
+import { useScan } from "../context/scan-context";
 import { useStudents } from "../context/students-context";
-import { Student } from "../data/students";
+import { Student, STUDENT_ID_PATTERN } from "../data/students";
 import { showAlert } from "../services/alert";
 import { api } from "../services/api";
 import FormField from "./form-field";
@@ -40,10 +41,9 @@ function validateForm(data: FormData): FormErrors {
     }
 
     // Student ID format: NN-NNNNN-N (e.g. 22-12345-1)
-    const idPattern = /^\d{2}-\d{5}-\d$/;
     if (data.studentId.trim().length === 0) {
         newErrors.studentId = "Student ID is required.";
-    } else if (!idPattern.test(data.studentId.trim())) {
+    } else if (!STUDENT_ID_PATTERN.test(data.studentId.trim())) {
         newErrors.studentId = "Format must be NN-NNNNN-N (e.g. 22-12345-1).";
     }
 
@@ -65,6 +65,9 @@ function validateForm(data: FormData): FormErrors {
 export default function AddStudentForm() {
     // Week 5: the form dispatches to the global context directly
     const { dispatch } = useStudents();
+
+    // Student ID handed back by the scanner screen
+    const { scannedId, setScannedId } = useScan();
 
     // Combined state — all 5 text fields live together
     const [formData, setFormData] = useState<FormData>({
@@ -114,6 +117,14 @@ export default function AddStudentForm() {
         const newErrors = validateForm(formData);
         setErrors(newErrors);
     }, [formData]);
+
+    // Fill in the Student ID when the scanner screen hands one back,
+    // then clear it so the same code can be scanned again later.
+    useEffect(() => {
+        if (!scannedId) return;
+        setFormData((prev) => ({ ...prev, studentId: scannedId }));
+        setScannedId(null);
+    }, [scannedId, setScannedId]);
 
     // Derived value — not state, computed fresh every render
     const isFormValid = Object.keys(errors).length === 0 && formData.name.length > 0 && formData.studentId.length > 0;
@@ -198,6 +209,11 @@ export default function AddStudentForm() {
                 placeholder="e.g. 22-12345-1"
                 autoCapitalize="none"
                 error={getFieldError("studentId")}
+                action={
+                    <Pressable style={styles.scanButton} onPress={() => router.push("/scan-id")}>
+                        <Text style={styles.scanButtonText}>Scan ID</Text>
+                    </Pressable>
+                }
             />
 
             <FormField
@@ -241,6 +257,8 @@ const styles = StyleSheet.create({
     container: { flex: 1, backgroundColor: "#FFFFFF", padding: 20 },
     heading: { fontSize: 20, fontWeight: "800", color: "#0D1F4E", marginBottom: 4 },
     subheading: { fontSize: 13, color: "#64748B", marginBottom: 24, lineHeight: 19 },
+    scanButton: { backgroundColor: "#0D9488", paddingHorizontal: 16, paddingVertical: 10, borderRadius: 10 },
+    scanButtonText: { color: "#FFFFFF", fontWeight: "700", fontSize: 13 },
     button: {
         backgroundColor: "#0D9488",
         borderRadius: 12,

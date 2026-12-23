@@ -11,6 +11,9 @@ export interface Student {
     location?: string; // NEW: optional, filled by the device location
 }
 
+// Student ID format: NN-NNNNN-N (e.g. 22-12345-1)
+export const STUDENT_ID_PATTERN = /^\d{2}-\d{5}-\d$/;
+
 export const STUDENTS: Student[] = [
     {
         id: "1",

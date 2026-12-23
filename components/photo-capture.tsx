@@ -2,7 +2,8 @@
  
 import { CameraView, useCameraPermissions } from "expo-camera";
 import * as ImagePicker from "expo-image-picker";
-import { useRef, useState } from "react";
+import { useFocusEffect } from "expo-router";
+import { useCallback, useRef, useState } from "react";
 import { ActivityIndicator, Image, Linking, Pressable, StyleSheet, Text, View } from "react-native";
 import { useAppActive } from "../hooks/use-app-active";
 import { showAlert } from "../services/alert";
@@ -27,6 +28,14 @@ export default function PhotoCapture({ value, onChange }: PhotoCaptureProps) {
     const cameraRef = useRef<CameraView>(null);
     const [cameraOpen, setCameraOpen] = useState(false);
     const [isTaking, setIsTaking] = useState(false);
+ 
+    // Only one camera preview can be active at a time, so close this
+    // one when the user leaves the screen (e.g. to scan an ID).
+    useFocusEffect(
+        useCallback(() => {
+            return () => setCameraOpen(false);
+        }, [])
+    );
  
     const openCamera = async () => {
         // 1) Already granted: open the camera straight away
