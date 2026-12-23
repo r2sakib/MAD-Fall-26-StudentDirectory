@@ -9,7 +9,7 @@ import { Student, STUDENT_ID_PATTERN } from "../data/students";
 import { showAlert } from "../services/alert";
 import { api } from "../services/api";
 import FormField from "./form-field";
-import LocationField from "./location-field";
+import LocationField, { DeviceLocation } from "./location-field";
 import PhotoCapture from "./photo-capture";
 
 // Shape of the form's own state — note skillsText is a single
@@ -93,7 +93,7 @@ export default function AddStudentForm() {
 
     const [photo, setPhoto] = useState<string | null>(null);
 
-    const [location, setLocation] = useState("");
+    const [location, setLocation] = useState<DeviceLocation | null>(null);
 
     // Generic field updater — one function handles all 5 fields
     const updateField = (field: keyof FormData, value: string) => {
@@ -156,7 +156,9 @@ export default function AddStudentForm() {
  
         api.post<Student>("/students", {
             avatarUrl: photo ?? undefined, // undefined: the server picks a default avatar
-            location: location || undefined,
+            location: location?.label,
+            latitude: location?.latitude,
+            longitude: location?.longitude,
             name: formData.name.trim(),
             studentId: formData.studentId.trim(),
             department: formData.department.trim(),

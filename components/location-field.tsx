@@ -5,9 +5,15 @@ import { useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { showAlert } from "../services/alert";
  
+export interface DeviceLocation {
+    label: string; // e.g. "Dhaka, Bangladesh"
+    latitude: number;
+    longitude: number;
+}
+ 
 interface LocationFieldProps {
-    value: string; // e.g. "Dhaka, Bangladesh" (empty until detected)
-    onChange: (location: string) => void;
+    value: DeviceLocation | null; // null until detected
+    onChange: (location: DeviceLocation) => void;
 }
  
 export default function LocationField({ value, onChange }: LocationFieldProps) {
@@ -45,7 +51,7 @@ export default function LocationField({ value, onChange }: LocationFieldProps) {
             } catch {
                 // Reverse geocoding is not available in the web browser
             }
-            onChange(label);
+            onChange({ label, latitude, longitude });
         } catch {
             showAlert("Error", "Could not get your location. Is location turned on?");
         } finally {
@@ -60,7 +66,7 @@ export default function LocationField({ value, onChange }: LocationFieldProps) {
                 <Pressable style={styles.button} onPress={detectLocation} disabled={isLoading}>
                     {isLoading ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.buttonText}>Use My Location</Text>}
                 </Pressable>
-                <Text style={[styles.value, !value && styles.empty]}>{value || "Not set"}</Text>
+                <Text style={[styles.value, !value && styles.empty]}>{value?.label ?? "Not set"}</Text>
             </View>
         </View>
     );

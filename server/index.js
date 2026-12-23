@@ -135,7 +135,7 @@ app.get("/students/:id", (req, res) => {
  
 // POST /students — add a new student
 app.post("/students", (req, res) => {
-  const { name, studentId, department, bio, skills, avatarUrl, location } = req.body;
+  const { name, studentId, department, bio, skills, avatarUrl, location, latitude, longitude } = req.body;
  
   if (!name || !studentId || !department) {
     return res
@@ -153,6 +153,8 @@ app.post("/students", (req, res) => {
   skills: skills ?? [],
   avatarUrl: avatarUrl ?? `https://i.pravatar.cc/150?u=${id}`,
   location: location ?? "",
+  latitude, // undefined (left out of the JSON) when there is no location
+  longitude,
   };
  
   students.unshift(newStudent); // prepend so it appears at top

@@ -9,6 +9,8 @@ export interface Student {
     skills: string[];
     avatarUrl: string;
     location?: string; // NEW: optional, filled by the device location
+    latitude?: number; // optional, saved together with the location
+    longitude?: number;
 }
 
 // Student ID format: NN-NNNNN-N (e.g. 22-12345-1)

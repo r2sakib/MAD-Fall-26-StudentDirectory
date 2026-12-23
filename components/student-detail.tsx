@@ -1,7 +1,7 @@
 // components/student-detail.tsx
 
 import { useEffect, useState } from "react";
-import { Alert, Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Alert, Linking, Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { useStudents } from "../context/students-context";
 import { Student } from "../data/students";
 import { showAlert } from "../services/alert";
@@ -69,6 +69,18 @@ export default function StudentDetail({ student }: StudentDetailProps) {
         }
     };
 
+    // Coordinates are optional. Compare with undefined, because 0 is a valid value.
+    const hasCoordinates = student.latitude !== undefined && student.longitude !== undefined;
+
+    // Opens the maps app if there is one, otherwise the browser
+    const openInMaps = async () => {
+        try {
+            await Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${student.latitude},${student.longitude}`);
+        } catch {
+            showAlert("Error", "Could not open the map.");
+        }
+    };
+
     const removeStudent = async () => {
     try {
         await api.delete(`/students/${student.id}`);
@@ -107,6 +119,11 @@ export default function StudentDetail({ student }: StudentDetailProps) {
             <Text style={styles.name}>{shown.name}</Text>
             <Text style={styles.department}>{student.department}</Text>
 {student.location ? <Text style={styles.location}>📍 {student.location}</Text> : null}
+            {hasCoordinates && (
+                <Pressable style={styles.mapsButton} onPress={openInMaps}>
+                    <Text style={styles.mapsText}>Open in Maps</Text>
+                </Pressable>
+            )}
             <Text style={styles.idBadge}>ID: {shown.studentId}</Text>
 
             <View style={styles.divider} />
@@ -306,4 +323,6 @@ const styles = StyleSheet.create({
         fontWeight: "600",
     },
     location: { fontSize: 13, color: "#64748B", marginTop: 4 },
+    mapsButton: { alignSelf: "flex-start", backgroundColor: "#0D9488", paddingHorizontal: 14, paddingVertical: 6, borderRadius: 8, marginVertical: 8 },
+    mapsText: { fontSize: 12, color: "#FFFFFF", fontWeight: "700" },
 });
