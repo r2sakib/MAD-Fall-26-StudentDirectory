@@ -51,6 +51,14 @@
     {
       "locationWhenInUsePermission": "Allow StudentDirectory to use your location to fill in your city."
     }
+  ],
+  [
+    "expo-image-picker",
+    {
+      "photosPermission": "Allow StudentDirectory to use your photos to choose a profile photo.",
+      "cameraPermission": "Allow StudentDirectory to use the camera to take profile photos.",
+      "microphonePermission": false
+    }
   ]
     ],
     "experiments": {

@@ -1,8 +1,10 @@
 // components/photo-capture.tsx
  
 import { CameraView, useCameraPermissions } from "expo-camera";
+import * as ImagePicker from "expo-image-picker";
 import { useRef, useState } from "react";
-import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Image, Linking, Pressable, StyleSheet, Text, View } from "react-native";
+import { useAppActive } from "../hooks/use-app-active";
 import { showAlert } from "../services/alert";
  
 interface PhotoCaptureProps {
@@ -13,7 +15,14 @@ interface PhotoCaptureProps {
 export default function PhotoCapture({ value, onChange }: PhotoCaptureProps) {
     // The standard permission hook pattern: [status, requestFunction].
     // permission is null for a moment while the OS is being asked.
-    const [permission, requestPermission] = useCameraPermissions();
+    const [permission, requestPermission, getPermission] = useCameraPermissions();
+ 
+    // Re-read the permission when the user comes back from Settings
+    useAppActive(getPermission);
+ 
+    // Permanently denied: the OS will not show its dialog again,
+    // so only the device Settings can turn the camera back on.
+    const isBlocked = permission?.status === "denied" && !permission.canAskAgain;
  
     const cameraRef = useRef<CameraView>(null);
     const [cameraOpen, setCameraOpen] = useState(false);
@@ -56,6 +65,28 @@ export default function PhotoCapture({ value, onChange }: PhotoCaptureProps) {
         }
     };
  
+    const pickFromLibrary = async () => {
+        try {
+            // Same kind of value as the camera: a small base64 image.
+            // The system picker needs no permission from us.
+            const result = await ImagePicker.launchImageLibraryAsync({
+                mediaTypes: ["images"],
+                allowsEditing: true,
+                aspect: [1, 1],
+                quality: 0.2,
+                base64: true,
+            });
+            if (result.canceled) return;
+ 
+            const asset = result.assets[0];
+            if (asset.base64) {
+                onChange(`data:${asset.mimeType ?? "image/jpeg"};base64,${asset.base64}`);
+            }
+        } catch {
+            showAlert("Error", "Could not open the photo library. Please try again.");
+        }
+    };
+ 
     // ── Live camera view ─────────────────────────────────
     if (cameraOpen) {
         return (
@@ -90,6 +121,9 @@ export default function PhotoCapture({ value, onChange }: PhotoCaptureProps) {
                     <Pressable style={[styles.button, styles.primary]} onPress={openCamera}>
                         <Text style={styles.primaryText}>{value ? "Retake Photo" : "Take Photo"}</Text>
                     </Pressable>
+                    <Pressable style={[styles.button, styles.secondary]} onPress={pickFromLibrary}>
+                        <Text style={styles.secondaryText}>Choose from Library</Text>
+                    </Pressable>
                     {value && (
                         <Pressable style={[styles.button, styles.secondary]} onPress={() => onChange(null)}>
                             <Text style={styles.secondaryText}>Remove</Text>
@@ -97,6 +131,14 @@ export default function PhotoCapture({ value, onChange }: PhotoCaptureProps) {
                     )}
                 </View>
             </View>
+            {isBlocked && (
+                <View style={styles.blocked}>
+                    <Text style={styles.blockedText}>Camera access is turned off. Allow it in Settings to take a photo.</Text>
+                    <Pressable style={[styles.button, styles.primary]} onPress={() => Linking.openSettings()}>
+                        <Text style={styles.primaryText}>Open Settings</Text>
+                    </Pressable>
+                </View>
+            )}
         </View>
     );
 }
@@ -115,4 +157,6 @@ const styles = StyleSheet.create({
     primaryText: { color: "#FFFFFF", fontWeight: "700", fontSize: 13 },
     secondary: { backgroundColor: "#F0F4F8" },
     secondaryText: { color: "#0D1F4E", fontWeight: "600", fontSize: 13 },
+    blocked: { marginTop: 12, padding: 12, borderRadius: 10, backgroundColor: "#FEF2F2", gap: 8, alignItems: "flex-start" },
+    blockedText: { fontSize: 12, color: "#DC2626" },
 });
